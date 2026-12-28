@@ -1,0 +1,7 @@
+node_modules/
+.wrangler/
+
+# Private Einstellungen und Zugangsdaten
+/config.js
+.env
+.dev.vars

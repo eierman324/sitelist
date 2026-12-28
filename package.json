@@ -1,0 +1,14 @@
+{
+  "name": "sitelist",
+  "version": "1.0.0",
+  "description": "Statusseite und Linkliste für eigene Dienste, mit Rollen und Login über Discord, Google, Microsoft und mehr",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.9"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "test": "node --test"
+  }
+}
