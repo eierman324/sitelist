@@ -32,6 +32,7 @@ beforeEach(() => {
   globalThis.fetch = async (input, options = {}) => {
     const url = String(input);
     calls.push({ url, options });
+    if (url.includes("nohead")) return new Response(null, { status: options.method === "HEAD" ? 501 : 200 });
     if (options.method === "HEAD") return new Response(null, { status: url.includes("down") ? 503 : 200 });
     if (!(url in mocks)) return new Response("{}", { status: 404 });
     const mock = mocks[url];
@@ -269,6 +270,31 @@ test("Status: Ausfall wird angezeigt, Ergebnis gemerkt, check: false übersprung
   assert.deepEqual(calls.map((c) => c.url), ["http://down:80"]);
 });
 
+test("Status: Server ohne HEAD wird mit GET geprüft", async () => {
+  const app = createApp({ visibility: "public", services: [{ name: "A", url: "https://nohead.test", roles: ["public"] }] });
+  assert.match(await (await get(app, "/")).text(), /Alle Systeme operativ/);
+  assert.deepEqual(calls.map((c) => c.options.method), ["HEAD", "GET"]);
+});
+
+test("{host} folgt der aufgerufenen Adresse, die Prüfung bleibt fest", async () => {
+  const config = {
+    visibility: "public",
+    services: [{ name: "NAS", url: "http://{host}:9999", checkUrl: "http://nas:9999", roles: ["public"] }],
+  };
+  assert.match(await (await get(createApp(config), "/")).text(), /href="http:\/\/list\.test:9999"/);
+  assert.deepEqual(calls.map((c) => c.url), ["http://nas:9999"]);
+
+  const server = await listen(createApp(config), 0, "127.0.0.1");
+  try {
+    const { port } = server.address();
+    assert.match(await (await realFetch(`http://localhost:${port}/`)).text(), /href="http:\/\/localhost:9999"/);
+    assert.match(await (await realFetch(`http://127.0.0.1:${port}/`)).text(), /href="http:\/\/127\.0\.0\.1:9999"/);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});
+
 test("Konfiguration: Beispiel ist gültig, typische Fehler fallen auf", () => {
   createApp(example, ENV);
   const broken = [
@@ -278,6 +304,7 @@ test("Konfiguration: Beispiel ist gültig, typische Fehler fallen auf", () => {
     [{ ...discord, allow: ["mail:x"] }, ENV, /ungültige Regel/],
     [{ ...discord, services: [{ name: "x", url: "https://x.test", roles: ["admn"] }] }, ENV, /unbekannte Rolle/],
     [{ ...discord, services: [{ name: "x", url: "javascript:alert(1)" }] }, ENV, /http/],
+    [{ ...discord, services: [{ name: "x", url: "http://{host}:1" }] }, ENV, /checkUrl/],
     [{ ...BASE, visibility: "login" }, ENV, /Anbieter/],
     [{ ...BASE, visibility: "public", providers: [{ type: "cloudflare-access" }] }, ENV, /visibility/],
   ];

@@ -44,6 +44,8 @@ export default {
     { name: "Wiki", url: "https://wiki.example.com", roles: ["everyone"] },
     // checkUrl: andere Adresse für die Statusprüfung, z. B. im internen Netz
     { name: "Jellyfin", url: "https://jellyfin.example.com", checkUrl: "http://jellyfin:8096", roles: ["owner", "media"] },
+    // {host} = Adresse, über die die Seite gerade aufgerufen wird. Braucht checkUrl oder check: false
+    { name: "NAS", url: "http://{host}:9999", checkUrl: "http://192.168.0.2:9999", roles: ["owner"] },
     // check: false = nur Link, keine Statusprüfung
     { name: "Router", url: "http://192.168.0.1", check: false, roles: ["owner"] },
   ],

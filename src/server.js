@@ -4,14 +4,22 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createApp } from "./app.js";
 
+function hostnameOf(header) {
+  try {
+    return new URL("http://" + header).hostname;
+  } catch {
+    return "";
+  }
+}
+
 export function listen(app, port, host) {
   const server = createServer(async (req, res) => {
     try {
       const headers = new Headers();
       if (req.headers.cookie) headers.set("Cookie", req.headers.cookie);
-      // Der Host-Header wird bewusst nicht übernommen, er ist fälschbar.
+      // Der Host-Header ist fälschbar. Er dient nur für {host} in Links, nie für Login-Adressen.
       const request = new Request((app.config.origin || "http://localhost") + req.url, { method: req.method, headers });
-      const response = await app.fetch(request);
+      const response = await app.fetch(request, hostnameOf(req.headers.host));
       res.statusCode = response.status;
       for (const [name, value] of response.headers) {
         if (name !== "set-cookie") res.setHeader(name, value);

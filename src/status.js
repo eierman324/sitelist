@@ -4,13 +4,20 @@
 export function createStatusChecker({ timeoutMs, statusCacheSeconds }) {
   const cache = new Map();
 
+  const request = (url, method) => fetch(url, { method, redirect: "follow", signal: AbortSignal.timeout(timeoutMs) });
+
   async function ping(url) {
     const hit = cache.get(url);
     if (hit && Date.now() - hit.at < statusCacheSeconds * 1000) return hit;
     const start = Date.now();
     let online = false;
     try {
-      const res = await fetch(url, { method: "HEAD", redirect: "follow", signal: AbortSignal.timeout(timeoutMs) });
+      let res = await request(url, "HEAD");
+      if (res.status === 405 || res.status === 501) {
+        // Der Server kennt kein HEAD
+        res = await request(url, "GET");
+        await res.body?.cancel();
+      }
       online = res.status < 500;
     } catch {
       // Zeitüberschreitung oder nicht erreichbar

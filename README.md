@@ -106,7 +106,7 @@ werden aus dem Claim `roles:SERVER_ID` gelesen, den der Discord-Login in Access 
 
 | Feld | Bedeutung |
 | --- | --- |
-| `name`, `url` | Anzeige und Link |
+| `name`, `url` | Anzeige und Link. `{host}` in `url` wird durch die Adresse ersetzt, über die die Seite aufgerufen wird |
 | `roles` | wer den Eintrag sieht |
 | `checkUrl` | andere Adresse für die Statusprüfung, z. B. `http://jellyfin:8096` im internen Netz |
 | `check: false` | nur Link, keine Statusprüfung |

@@ -55,7 +55,7 @@ export function createApp(rawConfig, env = {}) {
     return valid ? user : null;
   }
 
-  async function overview(request) {
+  async function overview(request, linkHost) {
     const user = await currentUser(request);
     if (user && !isAllowed(user)) return html(renderMessage(config, "denied", user.id), 403);
     if (!user && config.visibility === "login") {
@@ -63,7 +63,9 @@ export function createApp(rawConfig, env = {}) {
     }
     const roles = user ? rolesOf(user) : [];
     const names = new Set(["public", ...(user ? ["everyone"] : []), ...roles.map((r) => r.name)]);
-    const visible = config.services.filter((s) => s.roles.some((r) => names.has(r)));
+    const visible = config.services
+      .filter((s) => s.roles.some((r) => names.has(r)))
+      .map((s) => ({ ...s, url: s.url.replaceAll("{host}", linkHost) }));
     return html(renderList(config, await checkStatus(visible), user, roles));
   }
 
@@ -97,12 +99,13 @@ export function createApp(rawConfig, env = {}) {
     return redirect("/", [clearFlow, cookie(SESSION, sealed, maxAge, secure)]);
   }
 
-  async function route(request) {
+  // linkHost: vom Browser genutzter Hostname, nur für {host} in Links
+  async function route(request, linkHost) {
     const url = new URL(request.url);
     const path = url.pathname;
     const get = request.method === "GET" || request.method === "HEAD";
 
-    if (get && path === "/") return overview(request);
+    if (get && path === "/") return overview(request, linkHost || url.hostname);
     if (get && path === "/healthz") return respond("ok", 200, { "Content-Type": "text/plain" }, []);
 
     if (config.providers.length) {

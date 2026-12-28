@@ -104,7 +104,11 @@ export function loadConfig(raw, env = {}) {
   const roleNames = new Set(["public", "everyone", ...config.roles.map((r) => r.name)]);
   config.services = (raw.services || []).map((s) => {
     if (!s.name || !s.url) fail("jeder Service braucht name und url");
-    httpUrl(s.url, `url von "${s.name}"`);
+    // {host} wird beim Anzeigen durch die Adresse ersetzt, über die die Seite aufgerufen wird.
+    httpUrl(s.url.replaceAll("{host}", "host"), `url von "${s.name}"`);
+    if (s.url.includes("{host}") && !s.checkUrl && s.check !== false) {
+      fail(`Service "${s.name}" nutzt {host} und braucht deshalb checkUrl oder check: false`);
+    }
     if (s.checkUrl) httpUrl(s.checkUrl, `checkUrl von "${s.name}"`);
     const roles = s.roles || ["everyone"];
     for (const role of roles) {
